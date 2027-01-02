@@ -288,7 +288,8 @@ const was=[JSON.stringify(ED),JSON.stringify(QT),{...LK}];for(const k in d.edits
 const seen=new Set(QT.map(q=>q.t+q.c));for(const q of Array.isArray(d.quotes)?d.quotes:[])if(q&&typeof q.t=='string'&&!seen.has(q.t+(q.c||'')))QT.push({t:q.t,c:String(q.c||''),n:String(q.n||''),d:+q.d||0});
 if(d.look)for(const k in LK0)if(typeof LK0[k]=='number'?Number.isFinite(d.look[k]):/^[a-z]*$/.test(d.look[k]??'-'))LK[k]=d.look[k];
 const end=()=>{keep(EK,ED);keep(QK,QT);look(1);tab();C&&redraw()};end();toast('استُرجعت النسخة.','تراجع',()=>{ED=JSON.parse(was[0]);QT=JSON.parse(was[1]);LK=was[2];end()})}
-function bake(){const c=R.cloneNode(true);c.querySelector('#app').innerHTML='';c.querySelector('#links').innerHTML='';c.querySelectorAll('dialog,#toast,#bar,#sel,#baked').forEach(x=>x.remove());for(const a of[...c.attributes])if(!/^(lang|dir)$/.test(a.name))c.removeAttribute(a.name);c.querySelector('body').removeAttribute('class');
+/* نسخة في ملف واحد: إن كانت الأبواب في ملفات منفصلة ضُمّت إليه */
+async function bake(){const c=R.cloneNode(true);if(c.querySelector('script[src="book.js"]')){const F=['book.js','toc.js',...FULL.map(n=>`c${n}.js`)],X=await Promise.all(F.map(async f=>{const r=await fetch(f);if(!r.ok)throw f;return r.text()}));c.querySelectorAll('script[src]').forEach(x=>x.remove());const s=document.createElement('script');s.textContent=X.join('\n');c.querySelector('body>script').before(s)}c.querySelector('#app').innerHTML='';c.querySelector('#links').innerHTML='';c.querySelectorAll('dialog,#toast,#bar,#sel,#baked').forEach(x=>x.remove());for(const a of[...c.attributes])if(!/^(lang|dir)$/.test(a.name))c.removeAttribute(a.name);c.querySelector('body').removeAttribute('class');
 const ALL={};for(const k of new Set([...Object.keys(BED),...Object.keys(ED)]))ALL[k]=eds(k);const s=document.createElement('script');s.type='application/json';s.id='baked';s.textContent=JSON.stringify({edits:ALL,look:LK}).replace(/</g,'\\u003c');c.querySelector('#app').after(s);return'<!DOCTYPE html>\n'+c.outerHTML}
 tools.onclick=async e=>{const b=e.target.closest('button,a');if(e.target==tools||b?.dataset.x!=null){tools.close();return}if(!b)return;const d=b.dataset;
 if(d.tab){tb=d.tab;tools.scrollTop=0;tab();tools.querySelector(`[data-tab="${tb}"]`).focus()}
@@ -299,7 +300,7 @@ else switch(d.do){case'look0':{const w=LK;LK={...LK0,...BK.look};look(1);tash();
 case'ed':setEd(!editing);tools.close();break;case'list':openText('قائمة التعديلات',await report());break;
 case'ed0':{const w=ED;ED={};keep(EK,ED);tab();C&&redraw();toast('عادت النصوص كلها إلى أصلها.','تراجع',()=>{ED=w;keep(EK,ED);tab();C&&redraw()});break}
 case'bk':save('نسخة احتياطية.json',bkp());break;case'bkc':copy(bkp());break;case'rs':$('bt').hidden=false;$('bx').focus();break;case'rf':$('bf').click();break;case'rp':restore($('bx').value);break;
-case'app':save(document.title+'.html',bake());break;case'qc':copy(qAll());break;case'qd':save('مقتبساتي.txt',qAll())}};
+case'app':{let f;try{f=await bake()}catch{toast('تعذّر جمع الأبواب. تحقق من الاتصال ثم أعد المحاولة.');break}save(document.title+'.html',f);break}case'qc':copy(qAll());break;case'qd':save('مقتبساتي.txt',qAll())}};
 tools.addEventListener('input',e=>{const t=e.target;if(t.type=='range'){const k=t.id.slice(2);LK[k]=+t.value;look(1);const o=$('o-'+k);if(o)o.textContent=RF[k](t.value)}else if(t.dataset.n!=null){QT[t.dataset.n].n=t.value;keep(QK,QT)}});
 tools.addEventListener('change',async e=>{if(e.target.id=='bf'&&e.target.files[0])restore(await e.target.files[0].text())});
 $('tl').onclick=()=>openT('l');
